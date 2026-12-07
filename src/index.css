@@ -5,16 +5,27 @@
 /* ── Base Reset ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html  { scroll-behavior: smooth; font-size: 16px; }
-body  {
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+  overflow-x: clip;
+  max-width: 100%;
+}
+body {
   font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif;
   background-color: #fafaf8;
   color: #0c1810;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   direction: rtl;
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
+  max-width: 100%;
+}
+#root {
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100%;
 }
 
 /* ── Custom scrollbar ── */
@@ -284,6 +295,39 @@ body  {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── Responsive Design ── */
+.hamburger-btn {
+  display: none;
+}
+
+.navbar-desktop-links {
+  display: flex;
+  list-style: none;
+  align-items: center;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+}
+
+.navbar-desktop-only {
+  display: inline-flex;
+}
+
+.navbar-mobile-only {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .navbar-desktop-links {
+    display: none !important;
+  }
+  .navbar-desktop-only {
+    display: none !important;
+  }
+  .navbar-mobile-only {
+    display: flex !important;
+  }
+}
+
 @media (max-width: 768px) {
   /* Dashboard sidebar */
   .sidebar {
@@ -325,52 +369,23 @@ body  {
     line-height: 1.4;
   }
   .section-sub {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
 
   /* Hero */
   #home .container {
-    padding-top: 7rem;
+    padding-top: 7.5rem;
     padding-bottom: 3rem;
-  }
-
-  /* Auto-fit grids — force single column on very small screens */
-  [style*='minmax(min(100%, 200px)'],
-  [style*='minmax(min(100%, 220px)'],
-  [style*='minmax(min(100%, 260px)'],
-  [style*='minmax(min(100%, 280px)'] {
-    grid-template-columns: 1fr !important;
   }
 
   /* Buttons & inputs — comfortable touch targets */
   .btn-gold, .btn-outline {
-    padding: 0.85rem 1.5rem;
+    padding: 0.8rem 1.4rem;
     font-size: 0.92rem;
-    min-height: 48px;
+    min-height: 46px;
   }
   input, select, textarea {
     font-size: 16px !important; /* prevents iOS zoom */
-  }
-
-  /* Pricing cards */
-  #pricing [style*='gridTemplateColumns'] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Plan adjuster — stack columns */
-  #plan-adjuster [style*='repeat(auto-fit'] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Teachers grid — 2 cols on mobile */
-  #teachers [style*='repeat(auto-fill'] {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
-  /* Stats bar — 2+3 layout */
-  [style*='repeat(auto-fit, minmax(140px'] {
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 0.5rem !important;
   }
 
   /* AzkarBar z-index safe */
@@ -388,27 +403,6 @@ body  {
   }
   .section-title {
     font-size: clamp(1.3rem, 7vw, 1.65rem);
-  }
-
-  /* Hero stats 2x2 */
-  #home [style*='gridTemplateColumns:"repeat(2, 1fr)"'] {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.5rem !important;
-  }
-
-  /* Teachers 1 col on very small */
-  #teachers [style*='repeat(auto-fill'] {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* Stats bar 3 cols tight */
-  [style*='repeat(auto-fit, minmax(140px'] {
-    grid-template-columns: repeat(3, 1fr) !important;
-  }
-
-  /* Testimonials 1 col */
-  [style*='repeat(auto-fit, minmax(min(100%, 260px)'] {
-    grid-template-columns: 1fr !important;
   }
 }
 

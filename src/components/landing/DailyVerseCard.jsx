@@ -224,7 +224,9 @@ export default function DailyVerseCard() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            justify: 'space-between',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
             borderTop: '1px solid rgba(255,255,255,0.1)',
             paddingTop: '1.1rem',
           }}

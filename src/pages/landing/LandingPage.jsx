@@ -3,7 +3,6 @@ import { useLocale, useT } from '../../lib/i18n';
 import Navbar from '../../components/Navbar';
 import HeroSection from '../../components/HeroSection';
 import DailyVerseCard from '../../components/landing/DailyVerseCard';
-import StatsBar from '../../components/StatsBar';
 import AboutSection from '../../components/AboutSection';
 import CurriculaSection from '../../components/CurriculaSection';
 import HowItWorks from '../../components/HowItWorks';
@@ -36,7 +35,6 @@ export default function LandingPage() {
       <main>
         <HeroSection onOpenModal={openModal} />
         <DailyVerseCard />
-        <StatsBar />
         <AboutSection />
         <CurriculaSection onOpenModal={openModal} />
         <HowItWorks />

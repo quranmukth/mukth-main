@@ -118,8 +118,8 @@ export default function PricingSection({ onOpenModal }) {
 
               {plan.badge && (
                 <div style={{
-                  position:'absolute', top:'-0.875rem', right:'50%',
-                  transform: 'translateX(50%)',
+                  position:'absolute', top:'-0.875rem', left:'50%',
+                  transform: 'translateX(-50%)',
                   background:`linear-gradient(90deg, ${C.g800}, ${C.g600})`,
                   color:'#fff', fontSize:'0.72rem', fontWeight:700,
                   padding:'0.28rem 1rem', borderRadius:'99px',
@@ -216,8 +216,8 @@ export default function PricingSection({ onOpenModal }) {
             {locale === 'ar' ? 'جميع الأسعار تُحدَّد بعد التشاور معك بما يناسب وضعك' : 'All prices are tailored to your needs after consultation'}
           </p>
           <button onClick={onOpenModal} className="btn-gold"
-            style={{ padding:'0.85rem 2.5rem', fontSize:'0.95rem' }}>
-            {t.viewAll}
+            style={{ padding:'0.85rem 2.25rem', fontSize:'0.95rem' }}>
+            {locale === 'ar' ? 'احجز حصة تجريبية مجانية' : 'Book a Free Trial Session'}
           </button>
         </div>
       </div>

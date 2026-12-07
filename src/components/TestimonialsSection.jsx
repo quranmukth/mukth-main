@@ -103,26 +103,6 @@ export default function TestimonialsSection() {
             </div>
           ))}
         </div>
-
-        {/* Trust badges row */}
-        <div style={{
-          display:'flex', flexWrap:'wrap', justifyContent:'center',
-          gap:'1.5rem', alignItems:'center',
-          paddingTop:'2rem', borderTop:'1px solid rgba(255,255,255,0.1)',
-        }}>
-          {[
-            { label: t.googleRating, val: locale === 'ar' ? '٤.٩ ⭐' : '4.9 ⭐', sub: t.googleRatingSub },
-            { label: t.fbRating, val: locale === 'ar' ? '٥.٠ ⭐' : '5.0 ⭐', sub: t.fbRatingSub },
-            { label: t.satisfactionRate, val: locale === 'ar' ? '٩٨٪' : '98%', sub: t.satisfactionSub },
-          ].map((b, i) => (
-            <div key={i} style={{ textAlign:'center' }}>
-              <div style={{ fontSize:'1.4rem', fontWeight:800, color:C.gold,
-                fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif" }}>{b.val}</div>
-              <div style={{ fontSize:'0.78rem', color:'rgba(255,255,255,0.7)', fontWeight:600 }}>{b.label}</div>
-              <div style={{ fontSize:'0.7rem', color:'rgba(255,255,255,0.4)' }}>{b.sub}</div>
-            </div>
-          ))}
-        </div>
       </div>
     </section>
   );

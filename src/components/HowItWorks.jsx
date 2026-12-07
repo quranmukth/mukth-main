@@ -41,9 +41,9 @@ export default function HowItWorks() {
 
               {/* Step number */}
               <div style={{
-                position: 'absolute', top: '-1rem', 
-                right: locale === 'ar' ? '50%' : 'auto', left: locale === 'ar' ? 'auto' : '50%',
-                transform: 'translateX(50%)',
+                position: 'absolute', top: '-1rem',
+                left: '50%',
+                transform: 'translateX(-50%)',
                 width: '32px', height: '32px', borderRadius: '50%',
                 background: `linear-gradient(135deg, ${C.gold}, ${C.goldD})`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',

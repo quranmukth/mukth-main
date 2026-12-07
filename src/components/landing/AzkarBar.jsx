@@ -61,37 +61,39 @@ export default function AzkarBar() {
       onMouseLeave={() => setIsPaused(false)}
       style={{
         width: '100%',
+        maxWidth: '100%',
         background: 'linear-gradient(90deg, rgba(2, 44, 34, 0.95) 0%, rgba(6, 64, 48, 0.95) 50%, rgba(2, 44, 34, 0.95) 100%)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         borderBottom: '1px solid rgba(212, 175, 55, 0.25)',
         borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-        padding: '0.45rem 1.25rem',
+        padding: '0.4rem 0.75rem',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '0.75rem',
+        gap: '0.5rem',
         zIndex: 890,
         position: 'relative',
         boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+        overflow: 'hidden',
       }}
     >
       {/* Badge tag */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-        <span style={{ fontSize: '0.85rem', color: '#d4af37' }}>✨</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
         <span
           style={{
-            fontSize: '0.75rem',
+            fontSize: '0.7rem',
             fontWeight: 800,
             color: '#d4af37',
             background: 'rgba(212, 175, 55, 0.15)',
             border: '1px solid rgba(212, 175, 55, 0.3)',
-            padding: '0.15rem 0.6rem',
+            padding: '0.15rem 0.5rem',
             borderRadius: '1rem',
+            whiteSpace: 'nowrap',
             fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif",
           }}
         >
-          {locale === 'ar' ? `ذكر ${index + 1} من ${AZKAR.length}` : `Dhikr ${index + 1}/${AZKAR.length}`}
+          {locale === 'ar' ? `${index + 1}/${AZKAR.length}` : `${index + 1}/${AZKAR.length}`}
         </span>
       </div>
 
@@ -99,19 +101,16 @@ export default function AzkarBar() {
       <div
         style={{
           flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.5rem',
+          minWidth: 0,
           opacity: fade ? 1 : 0,
           transform: fade ? 'scale(1)' : 'scale(0.98)',
           transition: 'opacity 0.4s ease, transform 0.4s ease',
           fontFamily: "'Amiri', 'Tajawal', serif",
           color: '#ecfdf5',
-          fontSize: 'clamp(0.95rem, 2vw, 1.12rem)',
+          fontSize: 'clamp(0.85rem, 2vw, 1.05rem)',
           fontWeight: 700,
           textAlign: 'center',
-          letterSpacing: '0.03em',
+          letterSpacing: '0.02em',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -119,7 +118,7 @@ export default function AzkarBar() {
       >
         <span>{currentZikr.text}</span>
         {locale !== 'ar' && (
-          <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)', fontWeight: 400, fontFamily: "'Inter', sans-serif" }}>
+          <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.7)', fontWeight: 400, fontFamily: "'Inter', sans-serif", marginInlineStart: '0.4rem' }}>
             ({currentZikr.translation})
           </span>
         )}

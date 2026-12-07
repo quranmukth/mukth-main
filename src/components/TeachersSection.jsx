@@ -1,20 +1,6 @@
 import { C, TEACHERS } from './shared/tokens';
 import { useT, useLocale } from '../lib/i18n';
 
-// Star rating
-function Stars({ count }) {
-  return (
-    <div style={{ display:'flex', gap:'2px' }}>
-      {[1,2,3,4,5].map(i => (
-        <svg key={i} width="13" height="13" viewBox="0 0 24 24"
-          fill={i <= count ? C.gold : '#e0e0d8'} xmlns="http://www.w3.org/2000/svg">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-        </svg>
-      ))}
-    </div>
-  );
-}
-
 // Avatar with initials
 function Avatar({ initials, color, size = 80, locale }) {
   return (
@@ -95,11 +81,6 @@ export default function TeachersSection() {
               }}>{locale === 'ar' ? tea.name : tea.nameEn}</h3>
 
               <span style={{ fontSize: '0.8rem', color: tea.color, fontWeight: 600 }}>{locale === 'ar' ? tea.country : tea.countryEn}</span>
-
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-                <Stars count={Math.round(tea.rating)} />
-                <span style={{ fontSize: '0.72rem', color: C.muted }}>{tea.rating}</span>
-              </div>
 
               <div style={{ width: '100%', height: '1px', background: C.borderL }} />
 

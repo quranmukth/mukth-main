@@ -15,74 +15,83 @@ export default function AboutSection() {
   ];
 
   return (
-    <section id="about" className="section-pad" style={{ background:C.offW, direction: dir }}>
+    <section id="about" className="section-pad" style={{ background: C.offW, direction: dir, overflowX: 'clip' }}>
       <div className="container">
         {/* Heading */}
-        <div style={{ textAlign:'center', marginBottom:'4rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '3.25rem' }}>
           <span className="section-label">✦ {t.aboutLabel}</span>
           <h2 className="section-title">{t.aboutTitle}</h2>
-          <p className="section-sub" style={{ margin:'0 auto' }}>
+          <p className="section-sub" style={{ margin: '0 auto' }}>
             {t.aboutDesc}
           </p>
         </div>
 
         <div style={{
-          display:'grid',
-          gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 520px), 1fr))',
-          gap:'4rem', alignItems:'center',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
+          gap: 'clamp(2rem, 5vw, 4rem)',
+          alignItems: 'center',
         }}>
-          {/* Left — visual card */}
-          <div style={{ position:'relative', direction: locale === 'ar' ? 'ltr' : 'rtl' }}>
+          {/* Visual card */}
+          <div style={{ position: 'relative', direction: dir }}>
             <div style={{
-              borderRadius:'1.5rem', overflow:'hidden', position:'relative',
-              background:`linear-gradient(135deg, ${C.g850}, ${C.g800})`,
-              padding:'3rem 2.5rem',
-              boxShadow:`0 24px 64px rgba(6,78,59,0.28)`,
+              borderRadius: '1.5rem', overflow: 'hidden', position: 'relative',
+              background: `linear-gradient(135deg, ${C.g850}, ${C.g800})`,
+              padding: 'clamp(2rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2.5rem)',
+              boxShadow: `0 20px 56px rgba(6,78,59,0.22)`,
             }}>
               <IslamicPattern opacity={0.08} />
-              <div style={{ position:'relative', zIndex:1, direction: dir }}>
+              <div style={{ position: 'relative', zIndex: 1, direction: dir }}>
                 <p style={{
-                  fontFamily:"'Amiri', serif",
-                  fontSize: locale === 'ar' ? 'clamp(1.1rem, 2.5vw, 1.4rem)' : 'clamp(1rem, 2vw, 1.2rem)',
-                  color:C.gold, lineHeight:2.2, letterSpacing:'0.04em',
-                  marginBottom:'1.75rem', textAlign:'center',
+                  fontFamily: "'Amiri', serif",
+                  fontSize: locale === 'ar' ? 'clamp(1.15rem, 2.5vw, 1.45rem)' : 'clamp(1rem, 2vw, 1.2rem)',
+                  color: C.gold, lineHeight: 2.2, letterSpacing: '0.03em',
+                  marginBottom: '1.25rem', textAlign: 'center',
                 }}>
                   ﴿ وَقُرْآنًا فَرَّقْنَاهُ لِتَقْرَأَهُ عَلَى النَّاسِ عَلَىٰ مُكْثٍ وَنَزَّلْنَاهُ تَنزِيلًا ﴾
                 </p>
-                <p style={{ color:'rgba(255,255,255,0.6)', fontSize:'0.83rem', textAlign:'center' }}>
+                <p style={{ color: 'rgba(255,255,255,0.68)', fontSize: '0.84rem', textAlign: 'center', marginBottom: '1.75rem' }}>
                   {t.surahIsra}
                 </p>
-              </div>
-            </div>
 
-            {/* Floating badges */}
-            <div style={{
-              position:'absolute', top:'1.5rem', 
-              right: locale === 'ar' ? '-1.5rem' : 'auto', left: locale === 'ar' ? 'auto' : '-1.5rem',
-              background:'#fff', border:`1.5px solid ${C.border}`,
-              borderRadius:'1rem', padding:'0.65rem 1rem',
-              boxShadow:'0 8px 28px rgba(0,0,0,0.1)',
-              display:'flex', alignItems:'center', gap:'0.6rem', direction: dir, zIndex:10,
-            }}>
-              <span style={{ fontSize:'1.2rem' }}>🎓</span>
-              <div>
-                <div style={{ fontSize:'0.78rem', fontWeight:700, color:C.g800 }}>{t.badgeSened}</div>
-                <div style={{ fontSize:'0.7rem', color:C.muted }}>{t.badgeSenedDesc}</div>
-              </div>
-            </div>
+                {/* Clean in-card badges — never protrude outside viewport */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                  gap: '0.75rem',
+                }}>
+                  <div style={{
+                    background: 'rgba(255,255,255,0.08)',
+                    border: `1px solid ${C.gold}30`,
+                    borderRadius: '0.9rem',
+                    padding: '0.75rem 1rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.65rem',
+                  }}>
+                    <span style={{ fontSize: '1.25rem', flexShrink: 0 }}>🎓</span>
+                    <div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fff' }}>{t.badgeSened}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.68)' }}>{t.badgeSenedDesc}</div>
+                    </div>
+                  </div>
 
-            <div style={{
-              position:'absolute', bottom:'1.5rem', 
-              left: locale === 'ar' ? '-1.5rem' : 'auto', right: locale === 'ar' ? 'auto' : '-1.5rem',
-              background:'#fff', border:`1.5px solid ${C.border}`,
-              borderRadius:'1rem', padding:'0.65rem 1rem',
-              boxShadow:'0 8px 28px rgba(0,0,0,0.1)',
-              display:'flex', alignItems:'center', gap:'0.6rem', direction: dir, zIndex:10,
-            }}>
-              <span style={{ fontSize:'1.2rem' }}>🌱</span>
-              <div>
-                <div style={{ fontSize:'0.78rem', fontWeight:700, color:C.g800 }}>{t.badgeGradual}</div>
-                <div style={{ fontSize:'0.7rem', color:C.muted }}>{t.badgeGradualDesc}</div>
+                  <div style={{
+                    background: 'rgba(255,255,255,0.08)',
+                    border: `1px solid ${C.gold}30`,
+                    borderRadius: '0.9rem',
+                    padding: '0.75rem 1rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.65rem',
+                  }}>
+                    <span style={{ fontSize: '1.25rem', flexShrink: 0 }}>🌱</span>
+                    <div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fff' }}>{t.badgeGradual}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.68)' }}>{t.badgeGradualDesc}</div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -105,7 +114,7 @@ export default function AboutSection() {
               {t.aboutLongDesc}
             </p>
 
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
               {VALUES.map((v, i) => (
                 <div key={i} className={`anim-fade-up d-${(i+1)*100}`} style={{
                   padding:'1.25rem',

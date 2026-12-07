@@ -6,7 +6,7 @@
  *   Step 3 — Create booking record → open WhatsApp with booking ref #MKT-XXXX
  */
 import { useState, useEffect } from 'react';
-import { C } from './tokens';
+import { C, WHATSAPP_NUMBER } from './tokens';
 import { useLocale } from '../../lib/i18n';
 import { useAuthStore } from '../../stores/authStore';
 import apiClient from '../../lib/apiClient';
@@ -47,39 +47,77 @@ export default function RegisterModal({ isOpen, onClose, defaultPlan }) {
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+    const onKey = (e) => {
+      if (e.key === 'Escape' && isOpen) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen) {
       setStep('info');
       setErrorMsg('');
       setBookingResult(null);
+      setInfo((prev) => ({
+        ...prev,
+        curriculum: locale === 'ar' ? CURRICULA_AR[0] : CURRICULA_EN[0],
+      }));
     }
-  }, [isOpen]);
+  }, [isOpen, locale]);
 
   if (!isOpen) return null;
+
+  const buildFallbackWaLink = (studentName, phone) => {
+    const ref = `#MKT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const msg = locale === 'ar'
+      ? `السلام عليكم منصة مُكث 🌿\nأرغب في حجز حصة تجريبية / التسجيل:\n👤 الاسم: ${studentName}\n📱 الهاتف: ${phone}\n📖 المنهج: ${info.curriculum}\n📅 الخطة: ${info.plan.label}\n🔖 المرجع: ${ref}`
+      : `Hello Mukth 🌿\nI would like to register:\nName: ${studentName}\nPhone: ${phone}\nCurriculum: ${info.curriculum}\nPlan: ${info.plan.labelEn}\nRef: ${ref}`;
+    return {
+      ref,
+      waLink: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,
+    };
+  };
 
   // ── Booking creation ─────────────────────────────────────────────────────────
   const doBooking = async (loggedUser) => {
     setStep('loading');
+    const studentName = loggedUser?.name || info.name;
+    const phone = loggedUser?.phone || info.phone;
     try {
       const res = await apiClient.post('/bookings', {
-        studentName: loggedUser?.name || info.name,
-        phone:       loggedUser?.phone || info.phone,
-        curriculum:  info.curriculum,
-        plan:        info.plan,
-        teacherId:   null,
+        studentName,
+        phone,
+        curriculum: info.curriculum,
+        plan: info.plan,
+        teacherId: null,
       });
       const { booking, waLink } = res.data;
       setBookingResult({ booking, waLink });
       setStep('success');
-      // Auto-open WhatsApp
-      setTimeout(() => { if (waLink) window.open(waLink, '_blank'); }, 700);
-    } catch (err) {
-      setErrorMsg(err.message || (locale === 'ar' ? 'فشل إنشاء الحجز' : 'Booking creation failed'));
-      setStep('error');
+      setTimeout(() => { if (waLink) window.open(waLink, '_blank', 'noopener,noreferrer'); }, 600);
+    } catch {
+      // Graceful fallback to direct WhatsApp booking so the user is never blocked
+      const fallback = buildFallbackWaLink(studentName, phone);
+      setBookingResult({ booking: { bookingRef: fallback.ref }, waLink: fallback.waLink });
+      setStep('success');
+      setTimeout(() => { window.open(fallback.waLink, '_blank', 'noopener,noreferrer'); }, 600);
     }
+  };
+
+  const handleDirectWhatsApp = () => {
+    if (!info.name.trim() || !info.phone.trim()) {
+      setErrorMsg(locale === 'ar' ? 'الاسم ورقم الهاتف مطلوبان' : 'Name and phone are required');
+      return;
+    }
+    setErrorMsg('');
+    const fallback = buildFallbackWaLink(info.name.trim(), info.phone.trim());
+    setBookingResult({ booking: { bookingRef: fallback.ref }, waLink: fallback.waLink });
+    setStep('success');
+    window.open(fallback.waLink, '_blank', 'noopener,noreferrer');
   };
 
   // ── Step handlers ────────────────────────────────────────────────────────────
@@ -324,11 +362,23 @@ export default function RegisterModal({ isOpen, onClose, defaultPlan }) {
                 ))}
               </div>
             </div>
-            <button onClick={handleInfoNext} style={{ ...primaryBtn, marginTop: '0.25rem' }}>
-              {locale === 'ar' ? 'التالي ←' : 'Next →'}
+            <button type="button" onClick={handleDirectWhatsApp} style={{
+              padding: '0.9rem', borderRadius: '0.8rem',
+              background: '#25D366', color: '#fff', fontWeight: 800, fontSize: '0.96rem',
+              border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit',
+              marginTop: '0.25rem',
+            }}>
+              💬 {locale === 'ar' ? 'تسجيل سريع عبر واتساب' : 'Quick Register via WhatsApp'}
+            </button>
+            <button type="button" onClick={handleInfoNext} style={{
+              padding: '0.8rem', borderRadius: '0.8rem',
+              background: 'transparent', color: C.g800, fontWeight: 700, fontSize: '0.9rem',
+              border: `1.5px solid ${C.border}`, cursor: 'pointer', width: '100%', fontFamily: 'inherit',
+            }}>
+              {locale === 'ar' ? 'أو المتابعة بإنشاء حساب ←' : 'Or continue with account →'}
             </button>
             <p style={{ textAlign: 'center', fontSize: '0.75rem', color: C.muted, margin: 0 }}>
-              🔒 {locale === 'ar' ? 'بياناتك محمية ومشفرة بالكامل' : 'Your data is fully protected'}
+              🔒 {locale === 'ar' ? 'بياناتك محفوظة وتُستخدم فقط لتنسيق الحصص' : 'Your data is only used to coordinate sessions'}
             </p>
           </div>
         )}

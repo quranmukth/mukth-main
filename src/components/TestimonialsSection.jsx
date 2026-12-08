@@ -54,8 +54,10 @@ export default function TestimonialsSection() {
         {/* Testimonial cards */}
         <div style={{
           display:'grid',
-          gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
-          gap:'1.25rem', marginBottom:'2.5rem',
+          gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+          gap:'1.25rem',
+          maxWidth:'860px',
+          margin:'0 auto',
         }}>
           {TESTIMONIALS.map((tes, i) => (
             <div key={i}

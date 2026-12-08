@@ -44,10 +44,12 @@ export default function PricingSection({ onOpenModal }) {
   const locale = useLocale();
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
-  const buildWaLink = (planTitle) => {
+  const buildWaLink = (plan) => {
+    const planTitle = locale === 'ar' ? plan.title : plan.titleEn;
+    const planDetails = (locale === 'ar' ? plan.features : plan.featuresEn).join(' - ');
     const msg = locale === 'ar'
-      ? `السلام عليكم منصة مُكث 🌿\nأرغب في الاستفسار عن ${planTitle} والاشتراك في المنصة.\nأرجو التواصل معي لمعرفة التفاصيل والأسعار.`
-      : `Hello Mukth Platform 🌿\nI am interested in ${planTitle} and would like to know pricing details.`;
+      ? `السلام عليكم منصة مُكث 🌿\nأرغب في الاستفسار عن ${planTitle} (${planDetails}).\nأرجو التواصل معي لمعرفة السعر والتفاصيل المناسبة.`
+      : `Hello Mukth Platform 🌿\nI am interested in the ${planTitle} (${planDetails}) and would like to know pricing details.`;
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -185,7 +187,7 @@ export default function PricingSection({ onOpenModal }) {
                 </button>
               ) : (
                 <a
-                  href={buildWaLink(locale === 'ar' ? plan.title : plan.titleEn)}
+                  href={buildWaLink(plan)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{

@@ -8,7 +8,6 @@ import CurriculaSection from '../../components/CurriculaSection';
 import HowItWorks from '../../components/HowItWorks';
 import PlanAdjuster from '../../components/PlanAdjuster';
 import PricingSection from '../../components/PricingSection';
-import TeachersSection from '../../components/TeachersSection';
 import TestimonialsSection from '../../components/TestimonialsSection';
 import ContactSection from '../../components/ContactSection';
 import Footer from '../../components/Footer';
@@ -40,7 +39,6 @@ export default function LandingPage() {
         <HowItWorks />
         <PricingSection onOpenModal={openModal} />
         <PlanAdjuster onOpenModal={openModal} />
-        <TeachersSection />
         <TestimonialsSection />
         <ContactSection />
       </main>

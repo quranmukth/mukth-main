@@ -1,49 +1,63 @@
 /**
  * @component RegisterModal
- * @description "ابدأ الآن" full flow:
- *   Step 1 — Collect name, phone, curriculum, plan
- *   Step 2 — Create account (email + password) or login if existing
- *   Step 3 — Create booking record → open WhatsApp with booking ref #MKT-XXXX
+ * @description Direct Free Trial Session booking modal:
+ *   - Collects Name, Phone, Curriculum, Preferred Trial Date (today + 2 to + 7 days), and Time of Day
+ *   - Sends directly to WhatsApp synchronously (no monthly plan or forced account creation)
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { C, WHATSAPP_NUMBER } from './tokens';
 import { useLocale } from '../../lib/i18n';
-import { useAuthStore } from '../../stores/authStore';
-import apiClient from '../../lib/apiClient';
 
 const CURRICULA_AR = ['حفظ القرآن للأطفال', 'حفظ القرآن للكبار', 'إجازة القرآن الكريم', 'تجويد وتلاوة'];
 const CURRICULA_EN = ['Quran for Kids', 'Quran for Adults', 'Quran Ijazah', 'Tajweed & Recitation'];
 
-const PLANS = [
-  { sessions: 8,  durationMins: 30, label: '8 حصص شهرياً',  labelEn: '8 sessions/mo'  },
-  { sessions: 12, durationMins: 45, label: '12 حصة شهرياً', labelEn: '12 sessions/mo' },
-  { sessions: 20, durationMins: 60, label: '20 حصة شهرياً', labelEn: '20 sessions/mo' },
+const TIME_SLOTS = [
+  { id: 'morning', ar: 'صباحاً', en: 'Morning', icon: '🌅' },
+  { id: 'afternoon', ar: 'ظهراً / عصراً', en: 'Afternoon', icon: '☀️' },
+  { id: 'evening', ar: 'مساءً', en: 'Evening', icon: '🌙' },
 ];
 
-export default function RegisterModal({ isOpen, onClose, defaultPlan }) {
+function getUpcomingTrialDates(locale) {
+  const dates = [];
+  const today = new Date();
+  const localeCode = locale === 'ar' ? 'ar-EG' : 'en-US';
+
+  // Start from today + 2 days up to today + 7 days (e.g., if today is 8 -> 10 to 15)
+  for (let offset = 2; offset <= 7; offset++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+    const weekday = d.toLocaleDateString(localeCode, { weekday: 'short' });
+    const dayNum = d.getDate();
+    const monthName = d.toLocaleDateString(localeCode, { month: 'short' });
+    const fullLabel = d.toLocaleDateString(localeCode, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    dates.push({ key, weekday, dayNum, monthName, fullLabel });
+  }
+  return dates;
+}
+
+export default function RegisterModal({ isOpen, onClose }) {
   const locale = useLocale();
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
-  const registerFn = useAuthStore((s) => s.register);
-  const loginFn    = useAuthStore((s) => s.login);
-  const currentUser = useAuthStore((s) => s.user);
-
-  // step: 'info' | 'account' | 'loading' | 'success' | 'error'
-  const [step, setStep]             = useState('info');
-  const [authMode, setAuthMode]     = useState('register'); // 'register' | 'login'
-  const [errorMsg, setErrorMsg]     = useState('');
-  const [bookingResult, setBookingResult] = useState(null);
-
+  const trialDates = useMemo(() => getUpcomingTrialDates(locale), [locale, isOpen]);
   const CURRICULA = locale === 'ar' ? CURRICULA_AR : CURRICULA_EN;
+
+  const [step, setStep] = useState('form'); // 'form' | 'success'
+  const [errorMsg, setErrorMsg] = useState('');
+  const [waUrl, setWaUrl] = useState('');
 
   const [info, setInfo] = useState({
     name: '',
     phone: '',
-    curriculum: CURRICULA_AR[0],
-    plan: defaultPlan || PLANS[0],
+    curriculum: CURRICULA[0],
+    dateKey: trialDates[0]?.key || '',
+    timeSlot: 'evening',
   });
-
-  const [account, setAccount] = useState({ email: '', password: '' });
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : '';
@@ -59,281 +73,273 @@ export default function RegisterModal({ isOpen, onClose, defaultPlan }) {
 
   useEffect(() => {
     if (isOpen) {
-      setStep('info');
+      setStep('form');
       setErrorMsg('');
-      setBookingResult(null);
+      setWaUrl('');
       setInfo((prev) => ({
         ...prev,
         curriculum: locale === 'ar' ? CURRICULA_AR[0] : CURRICULA_EN[0],
+        dateKey: trialDates[0]?.key || '',
       }));
     }
-  }, [isOpen, locale]);
+  }, [isOpen, locale, trialDates]);
 
   if (!isOpen) return null;
 
-  const buildFallbackWaLink = (studentName, phone) => {
-    const ref = `#MKT-${Math.floor(1000 + Math.random() * 9000)}`;
-    const msg = locale === 'ar'
-      ? `السلام عليكم منصة مُكث 🌿\nأرغب في حجز حصة تجريبية / التسجيل:\n👤 الاسم: ${studentName}\n📱 الهاتف: ${phone}\n📖 المنهج: ${info.curriculum}\n📅 الخطة: ${info.plan.label}\n🔖 المرجع: ${ref}`
-      : `Hello Mukth 🌿\nI would like to register:\nName: ${studentName}\nPhone: ${phone}\nCurriculum: ${info.curriculum}\nPlan: ${info.plan.labelEn}\nRef: ${ref}`;
-    return {
-      ref,
-      waLink: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,
-    };
-  };
+  const selectedDate = trialDates.find((d) => d.key === info.dateKey) || trialDates[0];
+  const selectedTime = TIME_SLOTS.find((t) => t.id === info.timeSlot) || TIME_SLOTS[2];
 
-  // ── Booking creation ─────────────────────────────────────────────────────────
-  const doBooking = async (loggedUser) => {
-    setStep('loading');
-    const studentName = loggedUser?.name || info.name;
-    const phone = loggedUser?.phone || info.phone;
-    try {
-      const res = await apiClient.post('/bookings', {
-        studentName,
-        phone,
-        curriculum: info.curriculum,
-        plan: info.plan,
-        teacherId: null,
-      });
-      const { booking, waLink } = res.data;
-      setBookingResult({ booking, waLink });
-      setStep('success');
-      setTimeout(() => { if (waLink) window.open(waLink, '_blank', 'noopener,noreferrer'); }, 600);
-    } catch {
-      // Graceful fallback to direct WhatsApp booking so the user is never blocked
-      const fallback = buildFallbackWaLink(studentName, phone);
-      setBookingResult({ booking: { bookingRef: fallback.ref }, waLink: fallback.waLink });
-      setStep('success');
-      setTimeout(() => { window.open(fallback.waLink, '_blank', 'noopener,noreferrer'); }, 600);
-    }
-  };
-
-  const handleDirectWhatsApp = () => {
-    if (!info.name.trim() || !info.phone.trim()) {
-      setErrorMsg(locale === 'ar' ? 'الاسم ورقم الهاتف مطلوبان' : 'Name and phone are required');
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!info.name.trim()) {
+      setErrorMsg(locale === 'ar' ? 'يرجى إدخال الاسم الكامل' : 'Please enter your full name');
       return;
     }
+    if (!info.phone.trim() || info.phone.replace(/\D/g, '').length < 8) {
+      setErrorMsg(locale === 'ar' ? 'يرجى إدخال رقم واتساب صحيح' : 'Please enter a valid WhatsApp number');
+      return;
+    }
+
     setErrorMsg('');
-    const fallback = buildFallbackWaLink(info.name.trim(), info.phone.trim());
-    setBookingResult({ booking: { bookingRef: fallback.ref }, waLink: fallback.waLink });
+    const msg =
+      locale === 'ar'
+        ? `السلام عليكم منصة مُكث 🌿
+أرغب في حجز الحصة التجريبية المجانية:
+
+👤 الاسم: ${info.name.trim()}
+📱 رقم الهاتف: ${info.phone.trim()}
+📖 المنهج: ${info.curriculum}
+📅 اليوم المناسب: ${selectedDate?.fullLabel || ''}
+🕒 الفترة المفضلة: ${selectedTime.ar}
+
+أرجو تأكيد موعد الحصة التجريبية، جزاكم الله خيراً.`
+        : `Hello Mukth 🌿
+I would like to book a Free Trial Session:
+
+Name: ${info.name.trim()}
+Phone: ${info.phone.trim()}
+Curriculum: ${info.curriculum}
+Preferred Day: ${selectedDate?.fullLabel || ''}
+Preferred Time: ${selectedTime.en}
+
+Please confirm the trial session appointment.`;
+
+    const link = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    setWaUrl(link);
     setStep('success');
-    const opened = window.open(fallback.waLink, '_blank', 'noopener,noreferrer');
+
+    // Open synchronously inside click gesture so mobile & desktop browsers never block it
+    const opened = window.open(link, '_blank', 'noopener,noreferrer');
     if (!opened) {
-      window.location.href = fallback.waLink;
+      window.location.href = link;
     }
   };
 
-  // ── Step handlers ────────────────────────────────────────────────────────────
-  const handleInfoNext = () => {
-    if (!info.name.trim() || !info.phone.trim()) {
-      setErrorMsg(locale === 'ar' ? 'الاسم والهاتف مطلوبان' : 'Name and phone are required');
-      return;
-    }
-    setErrorMsg('');
-    if (currentUser) {
-      doBooking(currentUser);
-    } else {
-      setStep('account');
-    }
-  };
-
-  const handleAccountSubmit = async () => {
-    if (!account.email.trim() || account.password.length < 6) {
-      setErrorMsg(locale === 'ar' ? 'البريد وكلمة المرور (6+ أحرف) مطلوبان' : 'Email and password (6+ chars) required');
-      return;
-    }
-    setErrorMsg('');
-    setStep('loading');
-    try {
-      let loggedUser;
-      if (authMode === 'register') {
-        loggedUser = await registerFn(account.email, account.password, {
-          name: info.name,
-          phone: info.phone,
-          role: 'student',
-        });
-      } else {
-        loggedUser = await loginFn(account.email, account.password);
-      }
-      await doBooking(loggedUser || currentUser);
-    } catch (err) {
-      let msg = err.message || '';
-      if (msg.includes('already exists') || msg.includes('duplicate') || msg.includes('DUPLICATE')) {
-        msg = locale === 'ar'
-          ? 'هذا البريد مسجل بالفعل — جرّب تسجيل الدخول'
-          : 'Email already exists — try logging in instead';
-        setAuthMode('login');
-      } else if (msg.includes('Invalid email or password')) {
-        msg = locale === 'ar' ? 'بيانات الدخول غير صحيحة' : 'Invalid credentials';
-      }
-      setErrorMsg(msg);
-      setStep('account');
-    }
-  };
-
-  /* ── Shared styles ─────────────────────────────────────────────────────────── */
   const inputStyle = {
-    width: '100%', padding: '0.75rem 1rem', borderRadius: '0.65rem',
-    border: `1.5px solid ${C.border}`, background: '#f8faf9',
-    color: C.dark, fontSize: '0.9rem', outline: 'none',
-    boxSizing: 'border-box', fontFamily: 'inherit',
+    width: '100%',
+    padding: '0.75rem 1rem',
+    borderRadius: '0.65rem',
+    border: `1.5px solid ${C.border}`,
+    background: '#f8faf9',
+    color: C.dark,
+    fontSize: '0.92rem',
+    outline: 'none',
+    boxSizing: 'border-box',
+    fontFamily: 'inherit',
     textAlign: locale === 'ar' ? 'right' : 'left',
-    direction: locale === 'ar' ? 'rtl' : 'ltr',
+    direction: dir,
   };
 
   const labelStyle = {
-    display: 'block', fontSize: '0.84rem', fontWeight: 600,
-    color: C.g800, marginBottom: '0.35rem',
+    display: 'block',
+    fontSize: '0.84rem',
+    fontWeight: 700,
+    color: C.g800,
+    marginBottom: '0.35rem',
     textAlign: locale === 'ar' ? 'right' : 'left',
-  };
-
-  const primaryBtn = {
-    padding: '0.95rem', borderRadius: '0.8rem',
-    background: `linear-gradient(135deg, ${C.g800}, ${C.g700})`,
-    color: '#fff', fontWeight: 800, fontSize: '1rem',
-    border: 'none', cursor: 'pointer', width: '100%',
-    fontFamily: 'inherit',
   };
 
   return (
     <div
       onClick={(e) => e.target === e.currentTarget && onClose()}
       style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(1,26,18,0.88)',
-        backdropFilter: 'blur(14px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '1rem', direction: dir,
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1000,
+        background: 'rgba(1,26,18,0.86)',
+        backdropFilter: 'blur(12px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+        direction: dir,
       }}
     >
-      <div style={{
-        background: '#fff', borderRadius: '1.5rem', padding: '2.5rem',
-        width: '100%', maxWidth: '480px',
-        maxHeight: '92vh', overflowY: 'auto',
-        boxShadow: `0 28px 80px rgba(1,26,18,0.5), 0 0 0 1px ${C.gold}28`,
-      }}>
-
-        {/* ── Header ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+      <div
+        style={{
+          background: '#fff',
+          borderRadius: '1.5rem',
+          padding: 'clamp(1.35rem, 4vw, 2.25rem)',
+          width: '100%',
+          maxWidth: '500px',
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          boxShadow: `0 28px 80px rgba(1,26,18,0.5), 0 0 0 1px ${C.gold}28`,
+        }}
+      >
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', gap: '0.75rem' }}>
           <div>
-            <p style={{ fontSize: '0.72rem', color: C.gold, fontWeight: 700, letterSpacing: '0.1em', marginBottom: '0.3rem' }}>
-              {step === 'success' ? '✅ ' : step === 'account' ? '🔐 ' : '🌿 '}
-              {locale === 'ar' ? 'منصة مُكث' : 'MUKTH PLATFORM'}
+            <p style={{ fontSize: '0.74rem', color: C.goldD, fontWeight: 800, marginBottom: '0.25rem' }}>
+              🌿 {locale === 'ar' ? 'حصة تجريبية مجانية — منصة مُكث' : 'FREE TRIAL SESSION — MUKTH'}
             </p>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: C.g800, margin: 0, fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic'" : "'Inter'" }}>
+            <h2
+              style={{
+                fontSize: '1.3rem',
+                fontWeight: 800,
+                color: C.g800,
+                margin: 0,
+                fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif",
+              }}
+            >
               {step === 'success'
-                ? (locale === 'ar' ? 'تم تسجيل حجزك! 🎉' : 'Booking Confirmed! 🎉')
-                : step === 'account'
-                  ? (authMode === 'register'
-                    ? (locale === 'ar' ? 'إنشاء حساب' : 'Create Account')
-                    : (locale === 'ar' ? 'تسجيل الدخول' : 'Log In'))
-                  : (locale === 'ar' ? 'ابدأ رحلتك مع القرآن' : 'Start Your Quran Journey')}
+                ? locale === 'ar'
+                  ? 'تم تجهيز حجز حصتك التجريبية!'
+                  : 'Your Free Trial Request is Ready!'
+                : locale === 'ar'
+                  ? 'احجز حصتك التجريبية المجانية'
+                  : 'Book Your Free Trial Session'}
             </h2>
           </div>
-          <button onClick={onClose} style={{
-            background: 'rgba(0,0,0,0.06)', border: 'none', cursor: 'pointer',
-            width: '32px', height: '32px', borderRadius: '50%',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1rem', color: C.muted, flexShrink: 0,
-          }}>✕</button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={locale === 'ar' ? 'إغلاق' : 'Close'}
+            style={{
+              background: 'rgba(0,0,0,0.06)',
+              border: 'none',
+              cursor: 'pointer',
+              width: '34px',
+              height: '34px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '1rem',
+              color: C.muted,
+              flexShrink: 0,
+            }}
+          >
+            ✕
+          </button>
         </div>
 
-        {/* ── Error Banner ── */}
+        {/* Error banner */}
         {errorMsg && (
-          <div style={{
-            background: '#fef2f2', border: '1px solid #fca5a5', color: '#dc2626',
-            padding: '0.75rem 1rem', borderRadius: '0.65rem', marginBottom: '1rem',
-            fontSize: '0.85rem', fontWeight: 600,
-            textAlign: locale === 'ar' ? 'right' : 'left',
-          }}>
+          <div
+            style={{
+              background: '#fef2f2',
+              border: '1px solid #fca5a5',
+              color: '#dc2626',
+              padding: '0.7rem 0.95rem',
+              borderRadius: '0.65rem',
+              marginBottom: '1rem',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+            }}
+          >
             ⚠️ {errorMsg}
           </div>
         )}
 
-        {/* ── Loading ── */}
-        {step === 'loading' && (
-          <div style={{ textAlign: 'center', padding: '3rem 0' }}>
-            <div style={{
-              width: '52px', height: '52px', borderRadius: '50%',
-              border: `3px solid ${C.gold}30`, borderTopColor: C.gold,
-              animation: 'spin 1s linear infinite', margin: '0 auto 1.25rem',
-            }} />
-            <p style={{ color: C.muted }}>{locale === 'ar' ? 'جارٍ المعالجة...' : 'Processing...'}</p>
-          </div>
-        )}
-
-        {/* ── Success ── */}
-        {step === 'success' && bookingResult && (
-          <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
-            <div style={{
-              width: '72px', height: '72px', borderRadius: '50%',
-              background: `linear-gradient(135deg, ${C.gold}, ${C.goldD})`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto 1.25rem', fontSize: '2rem',
-            }}>🌿</div>
-            <h3 style={{ color: C.g800, fontWeight: 800, fontSize: '1.2rem', marginBottom: '0.5rem', fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic'" : "'Inter'" }}>
-              {locale === 'ar' ? 'تم تسجيل حجزك بنجاح!' : 'Booking registered successfully!'}
-            </h3>
-            <p style={{ color: C.muted, fontSize: '0.9rem', lineHeight: 1.7, marginBottom: '1.5rem' }}>
-              {locale === 'ar'
-                ? `رقم الحجز: ${bookingResult.booking?.bookingRef}\nسيتواصل معك فريقنا عبر واتساب قريباً.`
-                : `Ref: ${bookingResult.booking?.bookingRef} — Our team will WhatsApp you soon.`}
-            </p>
-            <a
-              href={bookingResult.waLink}
-              target="_blank" rel="noopener noreferrer"
+        {step === 'success' ? (
+          <div style={{ textAlign: 'center', padding: '0.75rem 0' }}>
+            <div
               style={{
-                display: 'inline-block', padding: '0.85rem 2rem', borderRadius: '0.8rem',
-                background: '#25D366', color: '#fff', fontWeight: 800, fontSize: '1rem',
-                textDecoration: 'none', marginBottom: '0.75rem',
+                width: '68px',
+                height: '68px',
+                borderRadius: '50%',
+                background: `linear-gradient(135deg, ${C.gold}, ${C.goldD})`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1rem',
+                fontSize: '1.9rem',
               }}
             >
-              💬 {locale === 'ar' ? 'تواصل عبر واتساب' : 'Contact via WhatsApp'}
+              ✅
+            </div>
+            <p style={{ color: C.dark, fontSize: '0.92rem', lineHeight: 1.8, marginBottom: '1.25rem' }}>
+              {locale === 'ar'
+                ? `تم تجهيز بيانات حصتك التجريبية ليوم ${selectedDate?.fullLabel} (${selectedTime.ar}). أرسل الرسالة على واتساب لتأكيد الموعد.`
+                : `Your free trial details for ${selectedDate?.fullLabel} (${selectedTime.en}) are ready. Send the WhatsApp message to confirm.`}
+            </p>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                width: '100%',
+                padding: '0.9rem 1.5rem',
+                borderRadius: '0.8rem',
+                background: '#25D366',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: '0.96rem',
+                textDecoration: 'none',
+                marginBottom: '0.75rem',
+                boxSizing: 'border-box',
+              }}
+            >
+              💬 {locale === 'ar' ? 'فتح واتساب وإرسال الموعد' : 'Open WhatsApp & Send Request'}
             </a>
-            <br />
-            <button onClick={onClose} style={{
-              background: 'transparent', border: 'none', color: C.muted,
-              cursor: 'pointer', fontSize: '0.85rem', marginTop: '0.5rem',
-            }}>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: C.muted,
+                cursor: 'pointer',
+                fontSize: '0.86rem',
+                fontFamily: 'inherit',
+                padding: '0.35rem 1rem',
+              }}
+            >
               {locale === 'ar' ? 'إغلاق' : 'Close'}
             </button>
           </div>
-        )}
-
-        {/* ── Error state ── */}
-        {step === 'error' && (
-          <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-            <p style={{ color: C.muted, marginBottom: '1.5rem' }}>
-              {locale === 'ar' ? 'حدث خطأ ما. يرجى المحاولة مرة أخرى.' : 'Something went wrong. Please try again.'}
-            </p>
-            <button onClick={() => { setStep('info'); setErrorMsg(''); }} style={primaryBtn}>
-              {locale === 'ar' ? '← رجوع' : '← Go Back'}
-            </button>
-          </div>
-        )}
-
-        {/* ── Step 1: Info ── */}
-        {step === 'info' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
+            {/* Name */}
             <div>
-              <label style={labelStyle}>{locale === 'ar' ? 'الاسم الكامل ✱' : 'Full Name ✱'}</label>
+              <label style={labelStyle}>{locale === 'ar' ? 'الاسم الكامل *' : 'Full Name *'}</label>
               <input
-                style={inputStyle} type="text"
-                placeholder={locale === 'ar' ? 'محمد أحمد' : 'John Doe'}
+                style={inputStyle}
+                type="text"
+                placeholder={locale === 'ar' ? 'مثال: محمد أحمد' : 'e.g. Mohamed Ahmed'}
                 value={info.name}
                 onChange={(e) => setInfo((f) => ({ ...f, name: e.target.value }))}
               />
             </div>
+
+            {/* Phone */}
             <div>
-              <label style={labelStyle}>{locale === 'ar' ? 'رقم الهاتف ✱' : 'Phone Number ✱'}</label>
+              <label style={labelStyle}>{locale === 'ar' ? 'رقم الهاتف (واتساب) *' : 'WhatsApp Phone *'}</label>
               <input
-                style={inputStyle} type="tel"
+                style={{ ...inputStyle, direction: 'ltr', textAlign: locale === 'ar' ? 'right' : 'left' }}
+                type="tel"
                 placeholder="+20 1XX XXX XXXX"
                 value={info.phone}
                 onChange={(e) => setInfo((f) => ({ ...f, phone: e.target.value }))}
               />
             </div>
+
+            {/* Curriculum */}
             <div>
               <label style={labelStyle}>{locale === 'ar' ? 'المنهج المطلوب' : 'Curriculum'}</label>
               <select
@@ -341,108 +347,109 @@ export default function RegisterModal({ isOpen, onClose, defaultPlan }) {
                 value={info.curriculum}
                 onChange={(e) => setInfo((f) => ({ ...f, curriculum: e.target.value }))}
               >
-                {CURRICULA.map((c) => <option key={c} value={c}>{c}</option>)}
+                {CURRICULA.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </div>
+
+            {/* Dynamic Trial Date Picker (today + 2 to today + 7) */}
             <div>
-              <label style={labelStyle}>{locale === 'ar' ? 'الخطة الشهرية' : 'Monthly Plan'}</label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                {PLANS.map((p) => (
-                  <button
-                    key={p.sessions} type="button"
-                    onClick={() => setInfo((f) => ({ ...f, plan: p }))}
-                    style={{
-                      flex: 1, padding: '0.6rem 0.3rem', borderRadius: '0.65rem',
-                      border: `2px solid ${info.plan.sessions === p.sessions ? C.g700 : C.border}`,
-                      background: info.plan.sessions === p.sessions ? `${C.g700}12` : 'transparent',
-                      color: info.plan.sessions === p.sessions ? C.g700 : C.muted,
-                      fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer',
-                      fontFamily: 'inherit', transition: 'all 0.15s',
-                    }}
-                  >
-                    {locale === 'ar' ? p.label : p.labelEn}
-                  </button>
-                ))}
+              <label style={labelStyle}>
+                {locale === 'ar' ? 'اختر اليوم المناسب للحصة التجريبية' : 'Choose Your Preferred Trial Day'}
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+                {trialDates.map((d) => {
+                  const active = info.dateKey === d.key;
+                  return (
+                    <button
+                      key={d.key}
+                      type="button"
+                      onClick={() => setInfo((f) => ({ ...f, dateKey: d.key }))}
+                      style={{
+                        padding: '0.55rem 0.35rem',
+                        borderRadius: '0.7rem',
+                        border: `1.5px solid ${active ? C.g700 : C.border}`,
+                        background: active ? `${C.g700}14` : '#f8faf9',
+                        color: active ? C.g800 : C.dark,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                        textAlign: 'center',
+                        transition: 'all 0.15s',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.72rem', color: active ? C.g700 : C.muted, fontWeight: 600 }}>
+                        {d.weekday}
+                      </div>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 800, lineHeight: 1.3 }}>
+                        {d.dayNum} {d.monthName}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <button type="button" onClick={handleDirectWhatsApp} style={{
-              padding: '0.9rem', borderRadius: '0.8rem',
-              background: '#25D366', color: '#fff', fontWeight: 800, fontSize: '0.96rem',
-              border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit',
-              marginTop: '0.25rem',
-            }}>
-              💬 {locale === 'ar' ? 'تسجيل سريع عبر واتساب' : 'Quick Register via WhatsApp'}
-            </button>
-            <button type="button" onClick={handleInfoNext} style={{
-              padding: '0.8rem', borderRadius: '0.8rem',
-              background: 'transparent', color: C.g800, fontWeight: 700, fontSize: '0.9rem',
-              border: `1.5px solid ${C.border}`, cursor: 'pointer', width: '100%', fontFamily: 'inherit',
-            }}>
-              {locale === 'ar' ? 'أو المتابعة بإنشاء حساب ←' : 'Or continue with account →'}
-            </button>
-            <p style={{ textAlign: 'center', fontSize: '0.75rem', color: C.muted, margin: 0 }}>
-              🔒 {locale === 'ar' ? 'بياناتك محفوظة وتُستخدم فقط لتنسيق الحصص' : 'Your data is only used to coordinate sessions'}
-            </p>
-          </div>
-        )}
 
-        {/* ── Step 2: Account ── */}
-        {step === 'account' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <p style={{ color: C.muted, fontSize: '0.85rem', textAlign: locale === 'ar' ? 'right' : 'left', margin: 0 }}>
-              {locale === 'ar'
-                ? 'أنشئ حسابك للحفاظ على حجزك ومتابعة حصصك'
-                : 'Create an account to save your booking and track your sessions'}
-            </p>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              {['register', 'login'].map((mode) => (
-                <button
-                  key={mode} type="button"
-                  onClick={() => { setAuthMode(mode); setErrorMsg(''); }}
-                  style={{
-                    flex: 1, padding: '0.55rem', borderRadius: '0.6rem',
-                    border: `2px solid ${authMode === mode ? C.g700 : C.border}`,
-                    background: authMode === mode ? `${C.g700}12` : 'transparent',
-                    color: authMode === mode ? C.g700 : C.muted,
-                    fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit',
-                  }}
-                >
-                  {mode === 'register'
-                    ? (locale === 'ar' ? '📝 حساب جديد' : '📝 New Account')
-                    : (locale === 'ar' ? '🔑 دخول' : '🔑 Login')}
-                </button>
-              ))}
-            </div>
+            {/* Time of day */}
             <div>
-              <label style={labelStyle}>{locale === 'ar' ? 'البريد الإلكتروني' : 'Email'}</label>
-              <input
-                style={inputStyle} type="email"
-                placeholder="example@mukth.com"
-                value={account.email}
-                onChange={(e) => setAccount((a) => ({ ...a, email: e.target.value }))}
-              />
+              <label style={labelStyle}>{locale === 'ar' ? 'الفترة المفضلة' : 'Preferred Time'}</label>
+              <div style={{ display: 'flex', gap: '0.45rem' }}>
+                {TIME_SLOTS.map((slot) => {
+                  const active = info.timeSlot === slot.id;
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => setInfo((f) => ({ ...f, timeSlot: slot.id }))}
+                      style={{
+                        flex: 1,
+                        padding: '0.55rem 0.3rem',
+                        borderRadius: '0.65rem',
+                        border: `1.5px solid ${active ? C.g700 : C.border}`,
+                        background: active ? `${C.g700}14` : '#f8faf9',
+                        color: active ? C.g800 : C.muted,
+                        fontWeight: 700,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      {slot.icon} {locale === 'ar' ? slot.ar : slot.en}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div>
-              <label style={labelStyle}>{locale === 'ar' ? 'كلمة المرور' : 'Password'}</label>
-              <input
-                style={inputStyle} type="password"
-                placeholder={locale === 'ar' ? '٦ أحرف على الأقل' : '6+ characters'}
-                value={account.password}
-                onChange={(e) => setAccount((a) => ({ ...a, password: e.target.value }))}
-              />
-            </div>
-            <button onClick={handleAccountSubmit} style={{ ...primaryBtn, marginTop: '0.25rem' }}>
-              {authMode === 'register'
-                ? (locale === 'ar' ? '🌿 إنشاء حساب وتأكيد الحجز' : '🌿 Create Account & Confirm Booking')
-                : (locale === 'ar' ? '🔑 دخول وتأكيد الحجز' : '🔑 Login & Confirm Booking')}
-            </button>
+
+            {/* Submit */}
             <button
-              onClick={() => setStep('info')}
-              style={{ background: 'transparent', border: 'none', color: C.muted, cursor: 'pointer', fontSize: '0.85rem' }}
+              type="submit"
+              style={{
+                padding: '0.92rem',
+                borderRadius: '0.85rem',
+                background: '#25D366',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: '0.98rem',
+                border: 'none',
+                cursor: 'pointer',
+                width: '100%',
+                fontFamily: 'inherit',
+                marginTop: '0.25rem',
+                boxShadow: '0 6px 20px rgba(37,211,102,0.32)',
+              }}
             >
-              {locale === 'ar' ? '← رجوع' : '← Back'}
+              💬 {locale === 'ar' ? 'إرسال موعد الحصة التجريبية عبر واتساب' : 'Book Free Trial via WhatsApp'}
             </button>
-          </div>
+
+            <p style={{ textAlign: 'center', fontSize: '0.75rem', color: C.muted, margin: 0 }}>
+              {locale === 'ar'
+                ? 'الحصة التجريبية مجانية بالكامل وبدون أي التزام مسبق.'
+                : 'The trial session is completely free with no upfront commitment.'}
+            </p>
+          </form>
         )}
       </div>
     </div>

@@ -4,7 +4,9 @@ import { useLocale } from '../lib/i18n';
 import { useBookingStore } from '../stores/bookingStore';
 import { useNotificationStore } from '../stores/notificationStore';
 
-const buildFullWhatsAppMessage = ({ name, phone, sessions, days, mins, teacherName, curriculum }) => {
+const PRESET_SESSIONS = [4, 6, 8, 10];
+
+const buildFullWhatsAppMessage = ({ name, phone, sessions, mins, teacherName, curriculum }) => {
   const ref = `#MKT-${Math.floor(1000 + Math.random() * 9000)}`;
   return (
 `السلام عليكم منصة مُكث 🌿
@@ -13,12 +15,12 @@ const buildFullWhatsAppMessage = ({ name, phone, sessions, days, mins, teacherNa
 👤 الاسم: ${name}
 📱 الهاتف: ${phone}
 📖 المنهج: ${curriculum}
-📅 عدد الأيام: ${days} أيام أسبوعياً (${sessions} حصة شهرياً)
+🔢 عدد الحصص شهرياً: ${sessions} حصة
 ⏱️ مدة الحصة: ${mins} دقيقة
 🎓 المعلم: ${teacherName}
 🔖 رقم المرجع: ${ref}
 
-أرجو التواصل معي لتنسيق المواعيد والتفاصيل.`
+أرجو التواصل معي لتنسيق المواعيد ومعرفة السعر المناسب.`
   );
 };
 
@@ -33,8 +35,7 @@ export default function PlanAdjuster() {
   const locale = useLocale();
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
-  const [days, setDays] = useState(2);
-  const sessions = days * 4;
+  const [sessions, setSessions] = useState(8);
   const [mins, setMins] = useState(30);
   const [teacher, setTeacher] = useState('any');
   const [curriculum, setCurriculum] = useState(CURRICULA_OPTIONS[0].id);
@@ -51,6 +52,11 @@ export default function PlanAdjuster() {
   const teacherDisplayName = selectedTeacher
     ? (locale === 'ar' ? selectedTeacher.name : selectedTeacher.nameEn)
     : (locale === 'ar' ? 'أي معلم متاح (توصية المنصة)' : 'Any Available Teacher');
+
+  const updateSessions = (val) => {
+    const num = Math.max(1, Math.min(20, Number(val) || 1));
+    setSessions(num);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -74,7 +80,6 @@ export default function PlanAdjuster() {
       name: studentName,
       phone,
       sessions,
-      days,
       mins,
       teacherName: teacherDisplayName,
       curriculum: curriculumLabel || curriculum,
@@ -138,15 +143,15 @@ export default function PlanAdjuster() {
       <div className="container" style={{ position: 'relative', zIndex: 1 }}>
         <div style={{ textAlign: 'center', marginBottom: '2.75rem' }}>
           <span className="section-label" style={{ color: C.gold, background: `${C.gold}14`, borderColor: `${C.gold}30` }}>
-            ✦ {locale === 'ar' ? 'سجّل خطتك' : 'Register Your Plan'}
+            ✦ {locale === 'ar' ? 'صمّم خطتك' : 'Customize Your Plan'}
           </span>
           <h2 className="section-title" style={{ color: '#fff' }}>
-            {locale === 'ar' ? 'اختر خطة الحفظ المناسبة لك' : 'Customize Your Study Plan'}
+            {locale === 'ar' ? 'اختر عدد الحصص المناسب لك' : 'Choose Your Ideal Session Count'}
           </h2>
           <p className="section-sub" style={{ color: 'rgba(255,255,255,0.72)', margin: '0 auto' }}>
             {locale === 'ar'
-              ? 'حدّد عدد الحصص والمنهج المناسب لك، وأرسل بياناتك مباشرة لتنسيق المواعيد عبر واتساب.'
-              : 'Pick your preferred curriculum and schedule, then send your details via WhatsApp to coordinate.'}
+              ? 'اختر من الباقات الجاهزة (٤، ٦، ٨، ١٠) أو حدّد أي عدد حصص يناسبك شهرياً وأرسلها مباشرة عبر واتساب.'
+              : 'Pick from 4, 6, 8, or 10 monthly sessions — or set any custom count — and send directly via WhatsApp.'}
           </p>
         </div>
 
@@ -211,11 +216,11 @@ export default function PlanAdjuster() {
                 </div>
               </div>
 
-              {/* Days per week */}
+              {/* Monthly sessions: 4, 6, 8, 10 + custom stepper/input */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', gap: '0.5rem' }}>
                   <label style={{ color: '#fff', fontWeight: 700, fontSize: '0.92rem' }}>
-                    {locale === 'ar' ? '2. عدد الأيام في الأسبوع' : '2. Days per week'}
+                    {locale === 'ar' ? '2. عدد الحصص شهرياً' : '2. Sessions per month'}
                   </label>
                   <span
                     style={{
@@ -231,16 +236,17 @@ export default function PlanAdjuster() {
                     {sessions} {locale === 'ar' ? 'حصة/شهر' : 'sessions/mo'}
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: '0.45rem' }}>
-                  {[1, 2, 3, 4, 5, 6].map((d) => {
-                    const active = days === d;
+
+                {/* Preset quick buttons: 4, 6, 8, 10 */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.45rem', marginBottom: '0.65rem' }}>
+                  {PRESET_SESSIONS.map((count) => {
+                    const active = sessions === count;
                     return (
                       <button
-                        key={d}
+                        key={count}
                         type="button"
-                        onClick={() => setDays(d)}
+                        onClick={() => setSessions(count)}
                         style={{
-                          flex: 1,
                           padding: '0.7rem 0.25rem',
                           borderRadius: '0.7rem',
                           background: active ? C.gold : 'rgba(255,255,255,0.06)',
@@ -253,10 +259,93 @@ export default function PlanAdjuster() {
                           fontFamily: 'inherit',
                         }}
                       >
-                        {d}
+                        {count}
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Custom session count control (e.g. 5, 7, 9...) */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.65rem',
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '0.75rem',
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                  }}
+                >
+                  <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>
+                    {locale === 'ar' ? 'أو اختر عدداً مخصصاً:' : 'Or custom count:'}
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => updateSessions(sessions - 1)}
+                      aria-label={locale === 'ar' ? 'إنقاص حصة' : 'Decrease sessions'}
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '0.5rem',
+                        background: 'rgba(255,255,255,0.1)',
+                        border: '1px solid rgba(255,255,255,0.18)',
+                        color: '#fff',
+                        fontSize: '1.1rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={sessions}
+                      onChange={(e) => updateSessions(e.target.value)}
+                      aria-label={locale === 'ar' ? 'عدد الحصص الشهري' : 'Monthly sessions'}
+                      style={{
+                        width: '54px',
+                        padding: '0.3rem',
+                        borderRadius: '0.5rem',
+                        background: 'rgba(255,255,255,0.08)',
+                        border: `1px solid ${C.gold}55`,
+                        color: '#fff',
+                        fontSize: '0.95rem',
+                        fontWeight: 800,
+                        textAlign: 'center',
+                        fontFamily: 'inherit',
+                        outline: 'none',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateSessions(sessions + 1)}
+                      aria-label={locale === 'ar' ? 'زيادة حصة' : 'Increase sessions'}
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '0.5rem',
+                        background: 'rgba(255,255,255,0.1)',
+                        border: '1px solid rgba(255,255,255,0.18)',
+                        color: '#fff',
+                        fontSize: '1.1rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -298,7 +387,7 @@ export default function PlanAdjuster() {
                 </div>
               </div>
 
-              {/* Preferred teacher — clean select dropdown */}
+              {/* Preferred teacher — Recommended + 4 teachers only */}
               <div>
                 <label
                   htmlFor="plan-teacher-select"
@@ -352,8 +441,7 @@ export default function PlanAdjuster() {
                 <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '0.88rem', lineHeight: 1.9 }}>
                   <div>📖 {locale === 'ar' ? selectedCurriculum?.label : selectedCurriculum?.labelEn}</div>
                   <div>
-                    📅 {days} {locale === 'ar' ? 'أيام/أسبوع' : 'days/week'} · {sessions}{' '}
-                    {locale === 'ar' ? 'حصة/شهر' : 'sessions/mo'}
+                    🔢 {sessions} {locale === 'ar' ? 'حصة شهرياً' : 'sessions/month'}
                   </div>
                   <div>
                     ⏱️ {mins} {locale === 'ar' ? 'دقيقة للحصة' : 'min/session'}

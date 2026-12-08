@@ -30,7 +30,7 @@ export default function Footer() {
         { label: t.aboutUs, href: '#about' },
         { label: t.curricula, href: '#curricula' },
         { label: t.pricing, href: '#pricing' },
-        { label: t.teachers, href: '#teachers' },
+        { label: locale === 'ar' ? 'صمّم خطتك' : 'Custom Plan', href: '#plan-adjuster' },
       ],
     },
     {

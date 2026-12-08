@@ -117,7 +117,10 @@ export default function RegisterModal({ isOpen, onClose, defaultPlan }) {
     const fallback = buildFallbackWaLink(info.name.trim(), info.phone.trim());
     setBookingResult({ booking: { bookingRef: fallback.ref }, waLink: fallback.waLink });
     setStep('success');
-    window.open(fallback.waLink, '_blank', 'noopener,noreferrer');
+    const opened = window.open(fallback.waLink, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      window.location.href = fallback.waLink;
+    }
   };
 
   // ── Step handlers ────────────────────────────────────────────────────────────

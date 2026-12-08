@@ -40,7 +40,8 @@ export default function PlanAdjuster() {
   const [curriculum, setCurriculum] = useState(CURRICULA_OPTIONS[0].id);
   const [contact, setContact] = useState({ name: '', phone: '' });
   const [fieldErrors, setFieldErrors] = useState({});
-  const [status, setStatus] = useState('idle'); // idle | loading | success
+  const [status, setStatus] = useState('idle'); // idle | success
+  const [lastWaUrl, setLastWaUrl] = useState('');
 
   const createBooking = useBookingStore((s) => s.createBooking);
   const notify = useNotificationStore();
@@ -51,7 +52,7 @@ export default function PlanAdjuster() {
     ? (locale === 'ar' ? selectedTeacher.name : selectedTeacher.nameEn)
     : (locale === 'ar' ? 'أي معلم متاح (توصية المنصة)' : 'Any Available Teacher');
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     const errs = {};
     if (!contact.name.trim()) {
@@ -65,12 +66,13 @@ export default function PlanAdjuster() {
       return;
     }
     setFieldErrors({});
-    setStatus('loading');
 
+    const studentName = contact.name.trim();
+    const phone = contact.phone.trim();
     const curriculumLabel = locale === 'ar' ? selectedCurriculum?.label : selectedCurriculum?.labelEn;
     const waMsg = buildFullWhatsAppMessage({
-      name: contact.name.trim(),
-      phone: contact.phone.trim(),
+      name: studentName,
+      phone,
       sessions,
       days,
       mins,
@@ -78,34 +80,34 @@ export default function PlanAdjuster() {
       curriculum: curriculumLabel || curriculum,
     });
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMsg)}`;
+    setLastWaUrl(waUrl);
 
-    try {
-      const response = await createBooking({
-        studentName: contact.name.trim(),
-        phone: contact.phone.trim(),
-        curriculum: curriculumLabel || curriculum,
-        teacherName: selectedTeacher?.name || 'توصية المنصة',
-        plan: {
-          sessions,
-          durationMins: mins,
-          label: `${sessions} حصص شهرياً (${mins} دقيقة)`,
-        },
-      });
-
-      notify.success(
-        locale === 'ar' ? 'تم تسجيل طلبك بنجاح' : 'Request Submitted',
-        locale === 'ar'
-          ? `رقم المرجع: ${response.booking?.bookingRef || ''}`
-          : `Reference: ${response.booking?.bookingRef || ''}`
-      );
-    } catch {
-      // Fallback smoothly to WhatsApp without blocking the user
-    } finally {
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-      setStatus('success');
-      setContact({ name: '', phone: '' });
-      setTimeout(() => setStatus('idle'), 4500);
+    // Open WhatsApp synchronously inside the user click gesture (prevents popup blocking on mobile & desktop)
+    const opened = window.open(waUrl, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      window.location.href = waUrl;
     }
+
+    // Save booking in background without blocking or hanging the UI
+    createBooking({
+      studentName,
+      phone,
+      curriculum: curriculumLabel || curriculum,
+      teacherName: selectedTeacher?.name || 'توصية المنصة',
+      plan: {
+        sessions,
+        durationMins: mins,
+        label: `${sessions} حصص شهرياً (${mins} دقيقة)`,
+      },
+    }).catch(() => {});
+
+    notify.success(
+      locale === 'ar' ? 'جاري فتح واتساب' : 'Opening WhatsApp',
+      locale === 'ar' ? 'تم تجهيز رسالة خطتك بنجاح' : 'Your plan message is ready'
+    );
+
+    setStatus('success');
+    setContact({ name: '', phone: '' });
   };
 
   return (
@@ -432,7 +434,6 @@ export default function PlanAdjuster() {
               <div>
                 <button
                   type="submit"
-                  disabled={status === 'loading'}
                   style={{
                     width: '100%',
                     padding: '0.95rem 1.5rem',
@@ -443,7 +444,7 @@ export default function PlanAdjuster() {
                     color: status === 'success' ? '#fff' : C.g900,
                     border: 'none',
                     borderRadius: '0.85rem',
-                    cursor: status === 'loading' ? 'not-allowed' : 'pointer',
+                    cursor: 'pointer',
                     fontWeight: 800,
                     fontSize: '0.98rem',
                     fontFamily: 'inherit',
@@ -453,20 +454,42 @@ export default function PlanAdjuster() {
                     gap: '0.5rem',
                     boxShadow: `0 6px 24px ${C.gold}3a`,
                     transition: 'all 0.2s ease',
-                    opacity: status === 'loading' ? 0.8 : 1,
                   }}
                 >
-                  {status === 'loading'
-                    ? (locale === 'ar' ? 'جارٍ التجهيز...' : 'Preparing...')
-                    : status === 'success'
-                      ? (locale === 'ar' ? '✅ تم فتح واتساب بتفاصيل خطتك' : '✅ WhatsApp opened with your plan')
-                      : (
-                        <>
-                          <span>💬</span>
-                          <span>{locale === 'ar' ? 'أرسل خطتك عبر واتساب' : 'Send Plan via WhatsApp'}</span>
-                        </>
-                      )}
+                  {status === 'success' ? (
+                    <>{locale === 'ar' ? '✅ تم تجهيز الرسالة وفتح واتساب' : '✅ Message ready & WhatsApp opened'}</>
+                  ) : (
+                    <>
+                      <span>💬</span>
+                      <span>{locale === 'ar' ? 'أرسل خطتك عبر واتساب' : 'Send Plan via WhatsApp'}</span>
+                    </>
+                  )}
                 </button>
+                {status === 'success' && lastWaUrl && (
+                  <a
+                    href={lastWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.45rem',
+                      marginTop: '0.7rem',
+                      padding: '0.75rem 1rem',
+                      borderRadius: '0.75rem',
+                      background: 'rgba(37, 211, 102, 0.16)',
+                      border: '1px solid rgba(37, 211, 102, 0.45)',
+                      color: '#86efac',
+                      fontSize: '0.88rem',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <span>💬</span>
+                    <span>{locale === 'ar' ? 'لم يفتح واتساب؟ اضغط هنا للفتح مباشرة' : "Didn't open? Tap here to open WhatsApp"}</span>
+                  </a>
+                )}
                 <p style={{ textAlign: 'center', fontSize: '0.76rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.65rem', marginBottom: 0 }}>
                   {locale === 'ar'
                     ? 'سيتواصل معك فريقنا قريباً لتأكيد المواعيد والتفاصيل بدون أي التزام مسبق.'

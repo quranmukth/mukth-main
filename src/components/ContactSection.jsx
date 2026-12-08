@@ -10,6 +10,7 @@ export default function ContactSection() {
   const [form, setForm] = useState({ name: '', phone: '', msg: '' });
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState('idle');
+  const [lastWaUrl, setLastWaUrl] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -31,17 +32,20 @@ export default function ContactSection() {
       return;
     }
 
-    setStep('loading');
     const waText = locale === 'ar'
       ? `السلام عليكم منصة مُكث 🌿\nاستفسار جديد من الموقع:\n👤 الاسم: ${form.name.trim()}\n📱 الهاتف: ${form.phone.trim()}${form.msg.trim() ? `\n💬 الرسالة: ${form.msg.trim()}` : ''}`
       : `Hello Mukth 🌿\nNew website inquiry:\nName: ${form.name.trim()}\nPhone: ${form.phone.trim()}${form.msg.trim() ? `\nMessage: ${form.msg.trim()}` : ''}`;
+    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+    setLastWaUrl(waUrl);
 
-    setTimeout(() => {
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`, '_blank', 'noopener,noreferrer');
-      setStep('success');
-      setForm({ name: '', phone: '', msg: '' });
-      setTimeout(() => setStep('idle'), 4000);
-    }, 350);
+    // Open synchronously inside click gesture so mobile & desktop browsers never block it
+    const opened = window.open(waUrl, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      window.location.href = waUrl;
+    }
+
+    setStep('success');
+    setForm({ name: '', phone: '', msg: '' });
   };
 
   const SOCIAL = [
@@ -184,13 +188,44 @@ export default function ContactSection() {
           {/* Form */}
           <div style={{ background: '#fff', border: `1.5px solid ${C.borderL}`, borderRadius: '1.5rem', padding: 'clamp(1.5rem, 4vw, 2.25rem)', boxShadow: `0 4px 24px rgba(6,78,59,0.06)` }}>
             {step === 'success' ? (
-              <div style={{ textAlign: 'center', padding: '2.5rem 0' }}>
+              <div style={{ textAlign: 'center', padding: '2rem 0' }}>
                 <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: `linear-gradient(135deg, ${C.gold}, ${C.goldD})`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem', fontSize: '1.75rem' }}>
                   ✅
                 </div>
-                <h3 style={{ color: C.g800, fontWeight: 800, fontSize: '1.2rem', marginBottom: '0.5rem', fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif" }}>
+                <h3 style={{ color: C.g800, fontWeight: 800, fontSize: '1.2rem', marginBottom: '1rem', fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif" }}>
                   {t.successMsg}
                 </h3>
+                {lastWaUrl && (
+                  <a
+                    href={lastWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.8rem 1.5rem',
+                      borderRadius: '0.8rem',
+                      background: '#25D366',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.92rem',
+                      textDecoration: 'none',
+                      marginBottom: '0.85rem',
+                    }}
+                  >
+                    💬 {locale === 'ar' ? 'فتح واتساب مباشرة' : 'Open WhatsApp directly'}
+                  </a>
+                )}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setStep('idle')}
+                    style={{ background: 'transparent', border: 'none', color: C.muted, cursor: 'pointer', fontSize: '0.85rem', fontFamily: 'inherit' }}
+                  >
+                    {locale === 'ar' ? 'إرسال رسالة أخرى' : 'Send another message'}
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate>

@@ -5,6 +5,7 @@ import HeroSection from '../../components/HeroSection';
 import DailyVerseCard from '../../components/landing/DailyVerseCard';
 import AboutSection from '../../components/AboutSection';
 import CurriculaSection from '../../components/CurriculaSection';
+import JourneysSection from '../../components/JourneysSection';
 import HowItWorks from '../../components/HowItWorks';
 import PlanAdjuster from '../../components/PlanAdjuster';
 import PricingSection from '../../components/PricingSection';
@@ -12,6 +13,7 @@ import TestimonialsSection from '../../components/TestimonialsSection';
 import ContactSection from '../../components/ContactSection';
 import Footer from '../../components/Footer';
 import RegisterModal from '../../components/shared/RegisterModal';
+import JourneyModal from '../../components/shared/JourneyModal';
 import WhatsAppFAB from '../../components/WhatsAppFAB';
 import ScrollToTop from '../../components/ScrollToTop';
 
@@ -20,6 +22,7 @@ export default function LandingPage() {
   const t = useT();
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
   const [modalOpen, setModalOpen] = useState(false);
+  const [selectedJourney, setSelectedJourney] = useState(null);
   const openModal = () => setModalOpen(true);
   const closeModal = () => setModalOpen(false);
 
@@ -32,10 +35,11 @@ export default function LandingPage() {
     }}>
       <Navbar onOpenModal={openModal} />
       <main>
-        <HeroSection onOpenModal={openModal} />
+        <HeroSection onOpenModal={openModal} onSelectJourney={setSelectedJourney} />
         <DailyVerseCard />
         <AboutSection />
         <CurriculaSection onOpenModal={openModal} />
+        <JourneysSection onSelectJourney={setSelectedJourney} />
         <HowItWorks />
         <PricingSection onOpenModal={openModal} />
         <PlanAdjuster onOpenModal={openModal} />
@@ -44,6 +48,7 @@ export default function LandingPage() {
       </main>
       <Footer />
       <RegisterModal isOpen={modalOpen} onClose={closeModal} />
+      <JourneyModal journey={selectedJourney} onClose={() => setSelectedJourney(null)} />
       <WhatsAppFAB />
       <ScrollToTop />
     </div>

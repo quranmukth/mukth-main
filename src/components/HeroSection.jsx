@@ -1,23 +1,102 @@
 import { useState, useEffect, useRef } from 'react';
-import { C } from './shared/tokens';
+import { C, JOURNEYS, WHATSAPP_NUMBER } from './shared/tokens';
 import IslamicPattern from './shared/IslamicPattern';
 import { useT, useLocale } from '../lib/i18n';
 
-export default function HeroSection({ onOpenModal }) {
+export default function HeroSection({ onOpenModal, onSelectJourney }) {
   const t = useT();
   const locale = useLocale();
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
-  const HIGHLIGHTS = locale === 'ar'
+  const zahrawaynJourney = JOURNEYS.find((j) => j.id === 'zahrawayn');
+
+  const buildWaLink = (msg) =>
+    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+
+  const QUICK_ACTIONS = locale === 'ar'
     ? [
-        { icon: '🎙️', text: 'حلقات مباشرة فردية' },
-        { icon: '🎓', text: 'معلمون مجازون من الأزهر' },
-        { icon: '🗓️', text: 'مواعيد مرنة تناسب وقتك' },
+        {
+          id: 'zahrawayn',
+          icon: '🌟',
+          title: 'رحلة الزهراوين',
+          subtitle: 'حفظ البقرة وآل عمران • ٣ شهور',
+          badge: 'جديد',
+          featured: true,
+          onClick: () => zahrawaynJourney && onSelectJourney?.(zahrawaynJourney),
+        },
+        {
+          id: 'one-on-one',
+          icon: '🎙️',
+          title: 'حجز حلقات فردية (1-لـ-1)',
+          subtitle: 'حصص فردية خاصة وليست جماعية',
+          featured: false,
+          isExternal: true,
+          href: buildWaLink(
+            'السلام عليكم منصة مُكث 🌿\nأرغب في حجز حلقات فردية خاصة (1-لـ-1) مع معلم — وليست حصصاً جماعية.\nأرجو التواصل معي لتحديد المواعيد المناسبة ومعرفة التفاصيل.'
+          ),
+        },
+        {
+          id: 'pricing',
+          icon: '💎',
+          title: 'الباقات والأسعار',
+          subtitle: 'استعرض الباقات المناسبة لوقتك',
+          featured: false,
+          isExternal: false,
+          href: '#pricing',
+        },
+        {
+          id: 'kids-noor',
+          icon: '🌱',
+          title: 'برامج الأطفال ونور البيان',
+          subtitle: 'تأسيس قراءة وتحفيظ خاص بالأطفال',
+          featured: false,
+          isExternal: true,
+          href: buildWaLink(
+            'السلام عليكم منصة مُكث 🌿\nأرغب في الاستفسار عن برامج الأطفال وتأسيس نور البيان وحفظ القرآن للأطفال.\nأرجو إرسال التفاصيل والمواعيد المتاحة.'
+          ),
+        },
       ]
     : [
-        { icon: '🎙️', text: 'Live 1-on-1 Sessions' },
-        { icon: '🎓', text: 'Al-Azhar Certified Teachers' },
-        { icon: '🗓️', text: 'Flexible Scheduling' },
+        {
+          id: 'zahrawayn',
+          icon: '🌟',
+          title: 'Al-Zahrawayn Journey',
+          subtitle: 'Al-Baqarah & Aal-Imran • 3 Months',
+          badge: 'New',
+          featured: true,
+          onClick: () => zahrawaynJourney && onSelectJourney?.(zahrawaynJourney),
+        },
+        {
+          id: 'one-on-one',
+          icon: '🎙️',
+          title: 'Private 1-on-1 Sessions',
+          subtitle: 'Private individual classes, not groups',
+          featured: false,
+          isExternal: true,
+          href: buildWaLink(
+            'Hello Mukth Platform 🌿\nI would like to book private 1-on-1 individual sessions (not group classes).\nPlease contact me with details and available schedules.'
+          ),
+        },
+        {
+          id: 'pricing',
+          icon: '💎',
+          title: 'Plans & Pricing',
+          subtitle: 'Explore plans that fit your schedule',
+          featured: false,
+          isExternal: false,
+          href: '#pricing',
+        },
+        {
+          id: 'kids-noor',
+          icon: '🌱',
+          title: 'Kids & Nour Al-Bayan',
+          subtitle: 'Kids reading foundation & Hifz',
+          featured: false,
+          isExternal: true,
+          href: buildWaLink(
+            'Hello Mukth Platform 🌿\nI would like to inquire about Kids Quran & Nour Al-Bayan foundation programs.\nPlease send me the details and available schedules.'
+          ),
+        },
       ];
 
   const [isPlayingVerse, setIsPlayingVerse] = useState(false);
@@ -215,7 +294,7 @@ export default function HeroSection({ onOpenModal }) {
           </p>
 
           {/* CTAs */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '1.35rem' }}>
             <button
               type="button"
               className="btn-gold"
@@ -253,28 +332,57 @@ export default function HeroSection({ onOpenModal }) {
             </a>
           </div>
 
-          {/* Realistic non-numeric highlights */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-            {HIGHLIGHTS.map((item, i) => (
-              <div
-                key={i}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.5rem 0.9rem',
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.11)',
-                  borderRadius: '0.75rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  color: 'rgba(255,255,255,0.88)',
-                }}
-              >
-                <span>{item.icon}</span>
-                <span>{item.text}</span>
-              </div>
-            ))}
+          {/* 4 Quick-Action Buttons */}
+          <div className="hero-quick-grid">
+            {QUICK_ACTIONS.map((item) => {
+              const inner = (
+                <>
+                  <span className="hero-quick-icon" aria-hidden="true">{item.icon}</span>
+                  <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>
+                        {item.title}
+                      </span>
+                      {item.badge && <span className="hero-quick-badge">{item.badge}</span>}
+                    </div>
+                    <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.72)', lineHeight: 1.4 }}>
+                      {item.subtitle}
+                    </span>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className={item.isExternal ? 'hero-quick-arrow hero-quick-arrow--wa' : 'hero-quick-arrow'}
+                  >
+                    {item.onClick ? (locale === 'ar' ? '←' : '→') : item.isExternal ? '💬' : '↓'}
+                  </span>
+                </>
+              );
+
+              if (item.onClick) {
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.onClick}
+                    className={item.featured ? 'hero-quick-btn hero-quick-btn--featured' : 'hero-quick-btn'}
+                  >
+                    {inner}
+                  </button>
+                );
+              }
+
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  target={item.isExternal ? '_blank' : undefined}
+                  rel={item.isExternal ? 'noopener noreferrer' : undefined}
+                  className={item.featured ? 'hero-quick-btn hero-quick-btn--featured' : 'hero-quick-btn'}
+                >
+                  {inner}
+                </a>
+              );
+            })}
           </div>
         </div>
 

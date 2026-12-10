@@ -14,6 +14,18 @@ export default function AboutSection() {
     { icon:'📊', title: t.value4Title, desc: t.value4Desc },
   ];
 
+  const HIGHLIGHTS = locale === 'ar'
+    ? [
+        { icon: '🎙️', text: 'حلقات مباشرة فردية' },
+        { icon: '🎓', text: 'معلمون مجازون من الأزهر' },
+        { icon: '🗓️', text: 'مواعيد مرنة تناسب وقتك' },
+      ]
+    : [
+        { icon: '🎙️', text: 'Live 1-on-1 Sessions' },
+        { icon: '🎓', text: 'Al-Azhar Certified Teachers' },
+        { icon: '🗓️', text: 'Flexible Scheduling' },
+      ];
+
   return (
     <section id="about" className="section-pad" style={{ background: C.offW, direction: dir, overflowX: 'clip' }}>
       <div className="container">
@@ -99,6 +111,31 @@ export default function AboutSection() {
           {/* Right — text + values grid */}
           <div style={{ direction: dir }}>
             <span className="section-label">{t.whyMukth}</span>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginBottom: '1.25rem' }}>
+              {HIGHLIGHTS.map((item, i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.48rem 0.9rem',
+                    background: '#fff',
+                    border: `1px solid ${C.border}`,
+                    borderRadius: '0.75rem',
+                    fontSize: '0.83rem',
+                    fontWeight: 700,
+                    color: C.g800,
+                    boxShadow: '0 2px 8px rgba(6,78,59,0.05)',
+                  }}
+                >
+                  <span>{item.icon}</span>
+                  <span>{item.text}</span>
+                </div>
+              ))}
+            </div>
+
             <h3 style={{
               fontFamily: locale === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Inter', sans-serif",
               fontSize:'clamp(1.5rem, 2.8vw, 2rem)',
